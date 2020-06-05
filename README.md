@@ -1,1 +1,1 @@
-This repository contains the code used for the multilayer analysis of brain- and symptom networks. Run the main.R file for complete analysis. Read the PDF file for further explanation.§
+This repository contains the code used for the multilayer analysis of brain- and symptom networks. Run the bootstrap file for complete analysis. Read the PDF file for further explanation of the method used for this analysis. 
