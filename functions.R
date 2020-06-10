@@ -137,6 +137,7 @@ correct_col<-function(lo_comm, iso_nodes){
   return(lo_comm)
 }
 
+#this function labels elements in the communities
 naming<-function(group){
   
   temp_lst=list()
@@ -159,24 +160,7 @@ naming<-function(group){
   return(temp_lst)
 }
 
-#mu check
-mu_check <- function(adj_mat,lo_comms){
-  tot_sums<-sum(adj_mat)
-  tot_ext=0
-  for (l in lo_comms){
-    ext_adj_mat<-adj_mat[-l,]
-    
-    for(i in l){
-      
-      temp_ext<-sum(ext_adj_mat[,i])
-      tot_ext<-tot_ext+temp_ext
-    }
-    
-  }
-  return(tot_ext/tot_sums)
-}
-
-
+#ensures all colours are consistent 
 s_colors <- function(list){
   all_names<-names(lo_groups)
   all_colors <- c("chartreuse4", "brown3", "lightblue", "lightsalmon", "cornflowerblue", 
@@ -189,6 +173,7 @@ s_colors <- function(list){
   return(colors)
 }
 
+#assigns different groups to var group i for i=1,2,..,max
 lo_group_names<-function(max){
   lo_names<-c()
   for(i in 1:max){
@@ -198,13 +183,14 @@ lo_group_names<-function(max){
   return(lo_names)
 }
 
+#ensure that the max mod is reached by performing another check
 max_mod<-function(G, start_membership){
   num_nod<-length(V(G))
   membership<-start_membership
   modularity<-modularity(G, membership)
   print(paste0("the start modularity is: ", modularity))
   old_modularity<-modularity-0.01
-  
+  #checks whether changing the membership of a node will increase the mod
   while(modularity>old_modularity){
     new_modularity<-modularity
     
@@ -220,9 +206,6 @@ max_mod<-function(G, start_membership){
           old_group<-membership[i]
           membership<-temp_membership
           new_group<-membership[i]
-          #print(paste0("change ",name," from group ", old_group,
-          #             " to group ", new_group))
-          #print(paste0("new modularity is: ", new_modularity))
           
         }
       }
@@ -235,7 +218,7 @@ max_mod<-function(G, start_membership){
   temp_lst<-unique(membership)
   
   old_modularity<-old_modularity-0.01
-  
+  #checks whether merging communities will increase the mod
   while(modularity>old_modularity){
     new_modularity<-modularity
     for (i in temp_lst){
@@ -249,10 +232,6 @@ max_mod<-function(G, start_membership){
           old_group<-i
           membership<-temp_membership
           new_group<-j
-          #print(paste0("change group ", old_group,
-          #             " to group ", new_group))
-          #print(paste0("new modulairty is; ",new_modularity))
-          
         }
       }
     }
@@ -260,7 +239,7 @@ max_mod<-function(G, start_membership){
     modularity <- new_modularity
   }
   
-  
+  #returns a list with the communities as lists with community members
   new_lst<-list()
   for (i in temp_lst){
     new_sublst<-c(which(i==membership))
@@ -271,6 +250,7 @@ max_mod<-function(G, start_membership){
   return(list(new_lst, modularity))
 }
 
+#checks which nodes are neighbours for each iteration
 constant_neighbours<-function(lo_all_comm, min_comm_len=0){
   lo_neighbours<-list()
   iter_nrs<-length(lo_all_comm)
@@ -317,37 +297,39 @@ constant_neighbours<-function(lo_all_comm, min_comm_len=0){
   return(list(lo_neighbours, communities_stable, s_communities_stable))
 }
 
-temp_func<-function(membership){
-  temp_lst<-unique(membership)
-  new_lst<-list()
-  for (i in temp_lst){
-    new_sublst<-c(which(i==membership))
-    new_lst<-list.append(new_lst, new_sublst)
-    
-  }
-  return(new_lst)
-}
+#contructs co-membership matrix P by dividing co-membership
+#with co-occurance, return all communities which occur in 
+#the same community nr of time if they both occur
+#in the graph
 
-result_bootstrap<-function(lo_boot_comm, nr){
-
+result_bootstrap<-function(lo_boot_comm, nr, min_mem){
+  #set up all matrices
   M<-matrix(0, nrow=total, ncol=total)
   C<-matrix(0, nrow=total, ncol=total)
   P<-matrix(0, nrow=total, ncol=total)
   
+  #for each iter takes the communities
   for (iter in 1:(num_entries+1)){
     communities<-lo_boot_comm[[iter]]
     all_nodes<-c()
+    
+    #for each community in list of communities
     for (c_index in 1:length(communities)){
       community<-communities[[c_index]]
+      
+      #for each node in th community
       for (node in community){
         all_nodes<-c(all_nodes, node)
         for(j in community){
+          
+          #adds 1 to all nodes in same community
           if (j!=node){
             M[node, j]<-M[node, j]+1 
           }
         }
       }
     }
+    #adds 1 to all nodes that co-occured in the graph
     all_nodes<-unique(all_nodes)
     for (i_nodes in all_nodes){
       for(j_nodes in all_nodes){
@@ -357,8 +339,10 @@ result_bootstrap<-function(lo_boot_comm, nr){
       }
     }}
   
+  
   lo_communities<-list()
   
+  #selects groups where P_{ij} is bigger than nr
   for (i in 1:total){
     temp_list<-c(i)
     for(j in 1:total){
@@ -376,12 +360,44 @@ result_bootstrap<-function(lo_boot_comm, nr){
     }
     
   }
+  #unique lo_communities
+  lo_communities<-unique(lo_communities)
+  t_lo_communities<-lo_communities
+  length_old<-length(lo_communities)+1
+  length_new<-length(lo_communities)
   
+  #ensures all communities with an intersection are merged
+  #and that all communities are at least min_mem long
+  #and contains an symptom and brain node
+  while(length_new<length_old&&length_new>0){
+    length_old<-length_new
+    t_lo_communities<-list()
     
+    for (i in 1:length(lo_communities)){
+      temp_vec<-c()
+      t_comm_1<-lo_communities[[i]]
+      
+      for (j in 1:length(lo_communities)){
+        t_comm_2<-lo_communities[[j]]
+        if(length(intersect(t_comm_1, t_comm_2))>0){
+          temp_vec<-union(temp_vec, t_comm_2)
+        }
+      }
+      temp_vec<-sort(temp_vec)
+      if(length(temp_vec)>=min_mem
+         &&min(temp_vec)<=28
+         &&max(temp_vec)>28){
+        t_lo_communities<-list.append(t_lo_communities, temp_vec)
+      }
+    }
+    lo_communities<-unique(t_lo_communities)
+    length_new<-length(t_lo_communities)
+  }
   
-  return(list(unique(lo_communities), P, M, C))
+  return(list(lo_communities, P, M, C))
   
 }
+  
 
 scale_comm<-function(lo_comm){
   lo_groups<-list()
