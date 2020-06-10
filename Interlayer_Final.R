@@ -55,6 +55,8 @@ cormat_th[lower.tri(cormat_th)] <- t(cormat_th)[lower.tri(cormat_th)]
 
 #select significant correlations and enter these in a square adjancency matrix
 
+
+
 s_myintcor_a1 <- cor.sign(myintcor_a1, myintcor_a1.p, 0.1)
 colnames(s_myintcor_a1)<-colnames(brai_ec_a1)
 rownames(s_myintcor_a1)<-colnames(symp_val_used)
