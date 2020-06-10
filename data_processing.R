@@ -27,10 +27,9 @@ final_data<-all_values[complete.cases(evc_mat_a1), ]
 if (bootstrap==TRUE){
 final_data<-final_data[selected, ]}
 
-#names the different data sets
+#names the different data sets, symp_val contains all values of the questionnaire
 s_symp_val<- final_data[, symp_c]
 s_evc_a1<- final_data[, evc_a1_c]
 s_evc_th<- final_data[, evc_th_c]
-
 
 
